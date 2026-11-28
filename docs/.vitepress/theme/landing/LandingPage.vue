@@ -10,8 +10,10 @@ import {
   Minus,
   MousePointerClick,
   PanelsTopLeft,
+  Play,
   Type,
 } from 'lucide-vue-next'
+import { ref } from 'vue'
 import Btn from './Btn.vue'
 import { data as code } from './code.data'
 import CodeLines from './CodeLines.vue'
@@ -22,8 +24,18 @@ import LivePreviewMock from './LivePreviewMock.vue'
 import Logo from './Logo.vue'
 import SetupSection from './SetupSection.vue'
 import ThemeToggle from './ThemeToggle.vue'
-import { docs, GITHUB } from './parts'
+import VideoModal from './VideoModal.vue'
+import { DEMO_VIDEO_ID, DEMO_VIDEO_URL, docs, GITHUB } from './parts'
 import { vReveal } from './reveal'
+
+const demo = ref<InstanceType<typeof VideoModal>>()
+
+/** Opens the demo in the modal; the link still works without JavaScript or with a modifier key. */
+function openDemo(event: MouseEvent) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+  event.preventDefault()
+  demo.value?.show()
+}
 
 const nav = [
   ['Guide', docs('/guide/getting-started')],
@@ -157,8 +169,8 @@ const notYet = [
           </p>
           <div class="pve-intro [--i:3] mt-10 flex flex-wrap gap-3">
             <Btn :href="docs('/guide/getting-started')">Get started <ArrowRight class="size-4" /></Btn>
+            <Btn :href="DEMO_VIDEO_URL" variant="ghost" @click="openDemo"><Play class="size-4" /> Watch the demo</Btn>
             <Btn :href="docs('/ai/setup')" variant="ghost"><Bot class="size-4" /> Set up with AI</Btn>
-            <Btn :href="GITHUB" variant="ghost"><Github class="size-4" /> GitHub</Btn>
           </div>
           <LivePreviewMock class="pve-intro [--i:4]" />
         </div>
@@ -362,5 +374,6 @@ const notYet = [
         </footer>
       </section>
     </main>
+    <VideoModal ref="demo" :video-id="DEMO_VIDEO_ID" title="Visual editing for Payload — product demo" />
   </div>
 </template>
