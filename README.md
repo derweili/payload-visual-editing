@@ -4,6 +4,8 @@ Click on content in a Next.js preview to open the exact field in the Payload adm
 the Live Preview. Text carries an invisible source map (stega); images, numbers and other values
 carry `data-` attributes.
 
+**Documentation, demo video and setup guide:** [payload-visual-editing.derweili.de](https://payload-visual-editing.derweili.de/?utm_source=github&utm_medium=readme&utm_campaign=repo)
+
 | Package | What it does |
 | --- | --- |
 | [`@derweili/payload-visual-editing`](./packages/payload-visual-editing) | Payload plugin: encodes source maps into draft reads (`/server`), and adds an admin component that focuses a field from a link or a Live Preview click (`/client`) |

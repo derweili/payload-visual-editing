@@ -17,7 +17,7 @@
     "url": "git+https://github.com/derweili/payload-visual-editing.git",
     "directory": "packages/visual-editing-overlay"
   },
-  "homepage": "https://github.com/derweili/payload-visual-editing/tree/main/packages/visual-editing-overlay#readme",
+  "homepage": "https://payload-visual-editing.derweili.de/?utm_source=npm&utm_medium=package&utm_campaign=payload-visual-editing-overlay",
   "bugs": "https://github.com/derweili/payload-visual-editing/issues",
   "type": "module",
   "sideEffects": false,

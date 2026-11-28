@@ -4,6 +4,8 @@ Shared building blocks of Payload visual editing: the source ref format, stega e
 paths, admin URLs, the `postMessage` protocol and source tags. No framework or Payload dependency,
 so it runs anywhere: browser, Node, Cloudflare Workers.
 
+**Documentation:** [payload-visual-editing.derweili.de](https://payload-visual-editing.derweili.de/?utm_source=npm&utm_medium=readme&utm_campaign=payload-visual-editing-core)
+
 Sites normally don't need it directly. The plugin and the overlay re-export what a site uses
 (`stegaClean`, `stegaSplitParts`, `sourceOf`, `fieldSourceOf`). Overview:
 [README](../../README.md).

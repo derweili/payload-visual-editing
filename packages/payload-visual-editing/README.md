@@ -8,6 +8,8 @@ Payload 3 plugin for visual editing:
   the Live Preview. It opens the tab, expands the row, scrolls the field to the centre, focuses it
   and highlights it.
 
+**Documentation:** [payload-visual-editing.derweili.de](https://payload-visual-editing.derweili.de/?utm_source=npm&utm_medium=readme&utm_campaign=payload-visual-editing)
+
 Use it with [`@derweili/payload-visual-editing-overlay`](../visual-editing-overlay) on the
 frontend. Overview: [README](../../README.md).
 

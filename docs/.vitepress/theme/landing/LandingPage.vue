@@ -14,6 +14,7 @@ import {
   Type,
 } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { trackEvent } from '../analytics'
 import Btn from './Btn.vue'
 import { data as code } from './code.data'
 import CodeLines from './CodeLines.vue'
@@ -133,12 +134,14 @@ const notYet = [
             :key="label"
             :href="href"
             class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-primary md:block"
+            @click="trackEvent('Nav Click', { link: label })"
           >
             {{ label }}
           </a>
           <a
             :href="GITHUB"
             aria-label="GitHub"
+            @click="trackEvent('Nav Click', { link: 'GitHub' })"
             class="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
           >
             <Github class="size-4" />

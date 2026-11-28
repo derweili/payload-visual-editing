@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { track } from '@vercel/analytics'
+import { trackEvent } from '../analytics'
 
 const props = withDefaults(
   defineProps<{
@@ -12,7 +12,7 @@ const props = withDefaults(
 )
 
 function onClick() {
-  if (props.trackAs) track('CTA Click', props.trackAs)
+  if (props.trackAs) trackEvent('CTA Click', props.trackAs)
 }
 </script>
 
