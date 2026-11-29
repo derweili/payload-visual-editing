@@ -1,7 +1,9 @@
 name: CI
 
 # Type check, tests, the publish check, the docs build and the e2e tests against the test app
-# (packages/visual-editing-dev), on every pull request and push to main.
+# (packages/visual-editing-dev), on every pull request and push to main. On a pull request that
+# only changes docs/, the tests and e2e tests are skipped (a skipped job counts as passed for
+# required checks); the docs build still runs.
 on:
   pull_request:
   push:
@@ -20,8 +22,45 @@ env:
   WRANGLER_SEND_METRICS: false
 
 jobs:
+  changes:
+    name: Detect docs-only changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.diff.outputs.docs-only }}
+    steps:
+      - name: Check out repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check whether only docs/ changed
+        id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" != "pull_request" ]; then
+            echo "docs-only=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          changed=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")
+          echo "Changed files:"
+          echo "${changed}"
+          if [ -n "${changed}" ] && ! grep -qv '^docs/' <<<"${changed}"; then
+            echo "docs-only=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "docs-only=false" >> "${GITHUB_OUTPUT}"
+          fi
+
   test:
     name: Type check, unit and integration tests
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -77,6 +116,8 @@ jobs:
 
   e2e:
     name: e2e tests (Playwright)
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
