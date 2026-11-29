@@ -4,7 +4,7 @@
  * @payloadcms/richtext-lexical, so a Payload update that renames one fails here, not silently in
  * the admin.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -25,6 +25,12 @@ const packageDir = (name: string) => {
   return entry.slice(0, entry.lastIndexOf(`/node_modules/${name}/`) + `/node_modules/${name}/`.length)
 }
 const ui = (file: string) => readFileSync(join(packageDir('@payloadcms/ui'), 'dist', file), 'utf8')
+/** The first of `files` that exists: Payload 4 moved some components into other files. */
+const uiAny = (...files: string[]) => {
+  const file = files.find((f) => existsSync(join(packageDir('@payloadcms/ui'), 'dist', f)))
+  if (!file) throw new Error(`none of ${files.join(', ')} exists in @payloadcms/ui`)
+  return ui(file)
+}
 const lexical = (file: string) =>
   readFileSync(join(packageDir('@payloadcms/richtext-lexical'), 'dist', file), 'utf8')
 
@@ -34,7 +40,12 @@ describe('Payload admin markup the DOM adapter relies on', () => {
     const tab = ui('fields/Tabs/Tab/index.js')
     expect(tabs).toContain(`baseClass = '${TABS_CLASS}'`)
     expect(tab).toContain(`'${TAB_BUTTON_CLASS}'`)
-    expect(tab).toContain('--active')
+    // Payload 3 builds the active modifier in Tab; Payload 4 in the shared TabButton, from the
+    // `modifierClassName` Tab passes (its baseClass)
+    if (!tab.includes('--active')) {
+      expect(tab).toMatch(/modifierClassName: baseClass/)
+      expect(ui('elements/Tabs/index.js')).toContain('`${modifierClassName}--active`')
+    }
     expect(TAB_BUTTON_ACTIVE_CLASS).toBe(`${TAB_BUTTON_CLASS}--active`)
     expect(tab).toMatch(/onClick: setIsActive/)
   })
@@ -46,8 +57,26 @@ describe('Payload admin markup the DOM adapter relies on', () => {
   })
 
   it('field ids: field-<path with . as __>', () => {
-    for (const file of ['fields/Text/Input.js', 'fields/Textarea/Input.js', 'fields/Upload/Input.js', 'fields/Number/index.js']) {
-      expect(ui(file)).toMatch(/id: `field-\$\{path\??\.replace\(\/\\\.\/g, ['"]__['"]\)\}`/)
+    const literal = /id: `field-\$\{path\??\.replace\(\/\\\.\/g, ['"]__['"]\)\}`/
+    const files = [
+      ['fields/Text/Input.js'],
+      ['fields/Textarea/Input.js'],
+      ['fields/Upload/Input.js'],
+      ['fields/Number/Input.js', 'fields/Number/index.js'],
+    ]
+    for (const candidates of files) {
+      const source = uiAny(...candidates)
+      if (literal.test(source)) continue
+      // Payload 4: generateFieldID(path, editDepth, uuid), or the same template compiled with
+      // the regex hoisted into a variable
+      if (source.includes('generateFieldID(path, editDepth')) {
+        const generate = ui('utilities/generateFieldID.js')
+        expect(generate).toContain("prefix = 'field'")
+        expect(generate).toMatch(/\$\{prefix\}-\$\{path\.replace\(\/\\\.\/g, '__'\)\}\$\{editDepth > 1/)
+      } else {
+        expect(source, candidates[0]).toMatch(/id: `field-\$\{t\d+\}`/)
+        expect(source, candidates[0]).toMatch(/= \/\\\.\/g;[\s\S]*\.replace\(t\d+, "__"\)/)
+      }
     }
   })
 

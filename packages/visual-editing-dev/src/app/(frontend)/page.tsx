@@ -16,7 +16,7 @@ export default async function HomePage({ searchParams }: Props) {
   const locale = requested === 'en' ? 'en' : 'de'
   const { isEnabled: draft } = await draftMode()
   const payload = await getPayload({ config })
-  const read = { locale, draft, depth: 1, context: draft ? { encodeSourceMaps: true } : {} } as const
+  const read = { locale, draft, depth: 1, overrideAccess: true, context: draft ? { encodeSourceMaps: true } : {} } as const
 
   const { docs } = await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } }, limit: 1, ...read })
   const page = docs[0] as any

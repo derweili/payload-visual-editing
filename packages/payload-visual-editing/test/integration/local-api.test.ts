@@ -24,7 +24,7 @@ beforeAll(async () => {
 })
 
 const read = (args: Record<string, unknown> = {}) =>
-  payload.findByID({ collection: 'pages', id: pageId, locale: 'de', depth: 0, ...args } as any) as Promise<any>
+  payload.findByID({ overrideAccess: true, collection: 'pages', id: pageId, locale: 'de', depth: 0, ...args } as any) as Promise<any>
 const encoded = (args: Record<string, unknown> = {}) => read({ ...args, context: { encodeSourceMaps: true } })
 
 describe('without the flag', () => {
@@ -72,13 +72,22 @@ describe('with context.encodeSourceMaps', () => {
   })
 
   it('encodes drafts the same way', async () => {
-    await payload.update({ collection: 'pages', id: pageId, locale: 'de', draft: true, data: { title: 'Entwurf' } })
+    await payload.update({ overrideAccess: true, collection: 'pages', id: pageId, locale: 'de', draft: true, data: { title: 'Entwurf' } })
     try {
       const doc = await encoded({ draft: true })
       expect(stegaClean(doc.title)).toBe('Entwurf')
       expect(at(doc.title)).toEqual(page('title', 'de'))
     } finally {
-      await payload.update({ collection: 'pages', id: pageId, locale: 'de', data: { title: 'Startseite', _status: 'published' } as any })
+      // All locales: Payload 4 publishes only the given locale, which drops the other locales'
+      // values from the published document
+      await payload.update({
+        overrideAccess: true,
+        collection: 'pages',
+        id: pageId,
+        locale: 'de',
+        publishAllLocales: true,
+        data: { title: 'Startseite', _status: 'published' } as any,
+      })
     }
   })
 
@@ -90,12 +99,12 @@ describe('with context.encodeSourceMaps', () => {
   })
 
   it('find encodes every document with its own id', async () => {
-    const { docs } = (await payload.find({ collection: 'pages', locale: 'en', depth: 0, context: { encodeSourceMaps: true } })) as any
+    const { docs } = (await payload.find({ overrideAccess: true, collection: 'pages', locale: 'en', depth: 0, context: { encodeSourceMaps: true } })) as any
     expect(at(docs[0].title)).toEqual(page('title', 'en'))
   })
 
   it('globals', async () => {
-    const header = (await payload.findGlobal({ slug: 'header', locale: 'en', context: { encodeSourceMaps: true } })) as any
+    const header = (await payload.findGlobal({ overrideAccess: true, slug: 'header', locale: 'en', context: { encodeSourceMaps: true } })) as any
     expect(at(header.nav[1].label)).toEqual({ global: 'header', path: 'nav.1.label', locale: 'en' })
   })
 
@@ -111,7 +120,7 @@ describe('with context.encodeSourceMaps', () => {
     expect(sourceOf(doc.image)).toEqual({ collection: 'pages', id: pageId, path: 'image' })
     expect(sourceOf(doc.author)).toEqual({ collection: 'pages', id: pageId, path: 'author' })
     expect(fieldSourceOf(doc, 'slug')).toEqual({ collection: 'pages', id: pageId, path: 'slug' })
-    const plain = await payload.findByID({ collection: 'pages', id: pageId, depth: 1 })
+    const plain = await payload.findByID({ overrideAccess: true, collection: 'pages', id: pageId, depth: 1 })
     expect(sourceOf(plain.image)).toBeNull()
     expect(fieldSourceOf(plain, 'slug')).toBeNull()
   })
@@ -120,14 +129,14 @@ describe('with context.encodeSourceMaps', () => {
 describe('writes', () => {
   it('strips encoded text before it is saved', async () => {
     const doc = await encoded()
-    await payload.update({ collection: 'pages', id: pageId, locale: 'de', data: { intro: doc.intro, team: doc.team } as any })
+    await payload.update({ overrideAccess: true, collection: 'pages', id: pageId, locale: 'de', data: { intro: doc.intro, team: doc.team } as any })
     const raw = await read()
     expect(raw.intro).toBe('Willkommen')
     expect(raw.team[1].links[1].label).toBe('Ben 1')
     expect(JSON.stringify(raw)).not.toMatch(ZERO_WIDTH)
 
-    const header = (await payload.findGlobal({ slug: 'header', locale: 'de', context: { encodeSourceMaps: true } })) as any
-    await payload.updateGlobal({ slug: 'header', locale: 'de', data: { nav: header.nav } as any })
-    expect(JSON.stringify(await payload.findGlobal({ slug: 'header', locale: 'de' }))).not.toMatch(ZERO_WIDTH)
+    const header = (await payload.findGlobal({ overrideAccess: true, slug: 'header', locale: 'de', context: { encodeSourceMaps: true } })) as any
+    await payload.updateGlobal({ overrideAccess: true, slug: 'header', locale: 'de', data: { nav: header.nav } as any })
+    expect(JSON.stringify(await payload.findGlobal({ overrideAccess: true, slug: 'header', locale: 'de' }))).not.toMatch(ZERO_WIDTH)
   })
 })

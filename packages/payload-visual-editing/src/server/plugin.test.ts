@@ -59,7 +59,10 @@ describe('visualEditingPlugin', () => {
     const [pages, users] = result.collections!
     const [header, footer] = result.globals!
     expect(pages!.admin!.components!.edit!.beforeDocumentControls).toEqual([ADMIN_COMPONENT])
-    expect(header!.admin!.components!.elements!.beforeDocumentControls).toEqual([ADMIN_COMPONENT])
+    // Globals: `elements` for Payload 3, `edit` for Payload 4
+    const headerComponents = header!.admin!.components as Record<string, { beforeDocumentControls?: unknown[] }>
+    expect(headerComponents.elements!.beforeDocumentControls).toEqual([ADMIN_COMPONENT])
+    expect(headerComponents.edit!.beforeDocumentControls).toEqual([ADMIN_COMPONENT])
     expect(users!.admin).toBeUndefined()
     expect(footer!.admin).toBeUndefined()
   })
