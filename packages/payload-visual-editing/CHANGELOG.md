@@ -1,5 +1,14 @@
 # @derweili/payload-visual-editing
 
+## 0.1.3
+
+### Patch Changes
+
+- [#20](https://github.com/derweili/payload-visual-editing/pull/20) [`5f242c7`](https://github.com/derweili/payload-visual-editing/commit/5f242c72a5747b859b72a7b7320e62632a4b19c0) Thanks [@derweili](https://github.com/derweili)! - Fix `Module not found: Can't resolve './VisualEditingAdmin.jsx'` (and `./VisualEditing.jsx`) when importing `@derweili/payload-visual-editing/client` or `@derweili/payload-visual-editing-overlay/react` from npm. The published `index.js` of both entries pointed at a `.jsx` file that wasn't in the package.
+
+- Updated dependencies []:
+  - @derweili/payload-visual-editing-core@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
