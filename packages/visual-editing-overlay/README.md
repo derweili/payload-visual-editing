@@ -4,6 +4,8 @@ The frontend part of Payload visual editing. Everything in a page that comes fro
 hover outline and an "Edit" button. The button opens the field in the admin, or focuses it next to
 the page in the Live Preview.
 
+**Documentation:** [payload-visual-editing.derweili.de](https://payload-visual-editing.derweili.de/?utm_source=npm&utm_medium=readme&utm_campaign=payload-visual-editing-overlay)
+
 Needs [`@derweili/payload-visual-editing`](../payload-visual-editing) in the Payload config.
 Overview: [README](../../README.md).
 

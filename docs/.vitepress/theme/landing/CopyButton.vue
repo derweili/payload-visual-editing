@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { trackEvent } from '../analytics'
 
-const props = defineProps<{ text: string }>()
+/** `snippet` names the copied code in the `Code Copy` analytics event. */
+const props = defineProps<{ text: string; snippet: string }>()
 const done = ref(false)
 
 const copy = () => {
   // Shell line continuations are joined, so the copied command runs as one line.
   void navigator.clipboard.writeText(props.text.replace(/\\\n\s*/g, ''))
+  trackEvent('Code Copy', { snippet: props.snippet, page: location.pathname })
   done.value = true
   setTimeout(() => (done.value = false), 1500)
 }

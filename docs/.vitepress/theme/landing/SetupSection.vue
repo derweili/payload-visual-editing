@@ -37,7 +37,7 @@ const agentCmd = 'npx skills add derweili/payload-visual-editing'
           <code class="min-w-0 overflow-x-auto font-mono text-[13px] whitespace-nowrap text-code-foreground">
             <span class="text-primary">$</span> {{ agentCmd }}
           </code>
-          <CopyButton :text="agentCmd" />
+          <CopyButton :text="agentCmd" snippet="agent-skill" />
         </div>
         <p class="mt-3 text-sm text-muted-foreground">
           Then ask: <em>"Set up Payload visual editing in this project."</em> More in

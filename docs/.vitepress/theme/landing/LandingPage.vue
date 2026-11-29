@@ -14,6 +14,7 @@ import {
   Type,
 } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { trackEvent } from '../analytics'
 import Btn from './Btn.vue'
 import { data as code } from './code.data'
 import CodeLines from './CodeLines.vue'
@@ -133,12 +134,14 @@ const notYet = [
             :key="label"
             :href="href"
             class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-primary md:block"
+            @click="trackEvent('Nav Click', { link: label })"
           >
             {{ label }}
           </a>
           <a
             :href="GITHUB"
             aria-label="GitHub"
+            @click="trackEvent('Nav Click', { link: 'GitHub' })"
             class="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
           >
             <Github class="size-4" />
@@ -168,9 +171,20 @@ const notYet = [
             the page, and Payload opens the exact field.
           </p>
           <div class="pve-intro [--i:3] mt-10 flex flex-wrap gap-3">
-            <Btn :href="docs('/guide/getting-started')">Get started <ArrowRight class="size-4" /></Btn>
-            <Btn :href="DEMO_VIDEO_URL" variant="ghost" @click="openDemo"><Play class="size-4" /> Watch the demo</Btn>
-            <Btn :href="docs('/ai/setup')" variant="ghost"><Bot class="size-4" /> Set up with AI</Btn>
+            <Btn :href="docs('/guide/getting-started')" :track-as="{ cta: 'get-started', location: 'hero' }">
+              Get started <ArrowRight class="size-4" />
+            </Btn>
+            <Btn
+              :href="DEMO_VIDEO_URL"
+              variant="ghost"
+              :track-as="{ cta: 'watch-demo', location: 'hero' }"
+              @click="openDemo"
+            >
+              <Play class="size-4" /> Watch the demo
+            </Btn>
+            <Btn :href="docs('/ai/setup')" variant="ghost" :track-as="{ cta: 'setup-with-ai', location: 'hero' }">
+              <Bot class="size-4" /> Set up with AI
+            </Btn>
           </div>
           <LivePreviewMock class="pve-intro [--i:4]" />
         </div>
@@ -359,9 +373,15 @@ const notYet = [
             Open source · MIT · Payload 3.94+ · Next.js 15.4+ or 16 · React 19
           </p>
           <div class="mt-10 flex flex-wrap justify-center gap-3">
-            <Btn :href="docs('/guide/getting-started')">Get started <ArrowRight class="size-4" /></Btn>
-            <Btn :href="docs('/ai/setup')" variant="ghost"><Bot class="size-4" /> Set up with AI</Btn>
-            <Btn :href="GITHUB" variant="ghost"><Github class="size-4" /> Star on GitHub</Btn>
+            <Btn :href="docs('/guide/getting-started')" :track-as="{ cta: 'get-started', location: 'footer' }">
+              Get started <ArrowRight class="size-4" />
+            </Btn>
+            <Btn :href="docs('/ai/setup')" variant="ghost" :track-as="{ cta: 'setup-with-ai', location: 'footer' }">
+              <Bot class="size-4" /> Set up with AI
+            </Btn>
+            <Btn :href="GITHUB" variant="ghost" :track-as="{ cta: 'star-on-github', location: 'footer' }">
+              <Github class="size-4" /> Star on GitHub
+            </Btn>
           </div>
         </div>
         <footer class="border-t border-border">

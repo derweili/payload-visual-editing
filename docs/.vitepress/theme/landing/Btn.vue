@@ -1,5 +1,19 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ href: string; variant?: 'primary' | 'ghost' }>(), { variant: 'primary' })
+import { trackEvent } from '../analytics'
+
+const props = withDefaults(
+  defineProps<{
+    href: string
+    variant?: 'primary' | 'ghost'
+    /** Sends a Vercel Analytics `CTA Click` event with these properties when the button is clicked. */
+    trackAs?: { cta: string; location: string }
+  }>(),
+  { variant: 'primary' },
+)
+
+function onClick() {
+  if (props.trackAs) trackEvent('CTA Click', props.trackAs)
+}
 </script>
 
 <template>
@@ -11,6 +25,7 @@ withDefaults(defineProps<{ href: string; variant?: 'primary' | 'ghost' }>(), { v
         ? 'bg-primary text-primary-foreground hover:brightness-110'
         : 'border border-border bg-card text-foreground hover:bg-muted',
     ]"
+    @click="onClick"
   >
     <slot />
   </a>
