@@ -1,0 +1,89 @@
+name: Neon preview cleanup
+
+# The Vercel ↔ Neon integration creates a database branch named `preview/<git branch>` for every
+# preview deployment of the demo app, but doesn't delete it. The Neon free plan allows 10
+# branches per project; once that's reached, new previews get no DATABASE_URL and their build
+# fails at `payload migrate` (ECONNREFUSED 127.0.0.1:5432).
+#
+# This workflow deletes the preview branch when its pull request is closed (merged or not) or its
+# git branch is deleted. Run it by hand to sweep every `preview/*` branch whose git branch no
+# longer exists or has no open pull request.
+#
+# Needs: secret NEON_API_KEY (Neon console → Account settings → API keys) and variable
+# NEON_PROJECT_ID (odd-cell-20585840).
+on:
+  pull_request:
+    types: [closed]
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: neon-preview-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete Neon preview branches
+    if: github.repository == 'derweili/payload-visual-editing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      # Untrusted (branch names): passed through env, never interpolated into the script
+      PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      DELETED_REF: ${{ github.event.ref }}
+      DELETED_REF_TYPE: ${{ github.event.ref_type }}
+    steps:
+      - name: Delete preview branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${NEON_API_KEY}" ] || [ -z "${NEON_PROJECT_ID}" ]; then
+            echo "::warning::NEON_API_KEY secret or NEON_PROJECT_ID variable not set; skipping"
+            exit 0
+          fi
+          api="https://console.neon.tech/api/v2/projects/${NEON_PROJECT_ID}"
+          auth=(-H "Authorization: Bearer ${NEON_API_KEY}" -H "Accept: application/json")
+
+          # name<TAB>id of every Vercel-created preview branch
+          curl -fsS "${auth[@]}" "${api}/branches" \
+            | jq -r '.branches[] | select(.name | startswith("preview/")) | "\(.name)\t\(.id)"' \
+            > branches.tsv
+
+          targets=()
+          case "${EVENT}" in
+            pull_request) targets=("preview/${PR_HEAD_REF}") ;;
+            delete)
+              [ "${DELETED_REF_TYPE}" = "branch" ] || { echo "Not a branch; nothing to do"; exit 0; }
+              targets=("preview/${DELETED_REF}") ;;
+            workflow_dispatch)
+              # Keep branches that still exist on GitHub and have an open pull request
+              open=$(gh pr list --repo "${GITHUB_REPOSITORY}" --state open --limit 200 \
+                --json headRefName --jq '.[].headRefName')
+              while IFS=$'\t' read -r name _; do
+                git_branch="${name#preview/}"
+                if ! grep -qxF -- "${git_branch}" <<<"${open}"; then
+                  targets+=("${name}")
+                fi
+              done < branches.tsv ;;
+          esac
+
+          deleted=0
+          for target in "${targets[@]}"; do
+            id=$(awk -F'\t' -v n="${target}" '$1 == n { print $2 }' branches.tsv)
+            if [ -z "${id}" ]; then
+              echo "No Neon branch ${target}"
+              continue
+            fi
+            echo "Deleting Neon branch ${target} (${id})"
+            curl -fsS -X DELETE "${auth[@]}" "${api}/branches/${id}" > /dev/null
+            deleted=$((deleted + 1))
+          done
+          echo "Deleted ${deleted} branch(es)"

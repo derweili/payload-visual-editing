@@ -82,6 +82,10 @@ migration. `pnpm generate:types` and `pnpm generate:importmap` after config chan
    `payload migrate`, then `next build`). Node.js 24.
 2. **Add Neon**: Vercel → Storage → Neon (Marketplace) → connect it to the project. It sets
    `DATABASE_URL` (pooled). Optionally enable a database branch per preview deployment.
+   Preview branches (`preview/<git branch>`) aren't deleted by the integration; the
+   `Neon preview cleanup` workflow deletes them when the pull request closes. It needs the
+   `NEON_API_KEY` secret and the `NEON_PROJECT_ID` variable in the GitHub repository. The Neon
+   free plan allows 10 branches; past that, previews build without `DATABASE_URL` and fail.
 3. **Add Vercel Blob**: Storage → Blob → connect. It sets `BLOB_READ_WRITE_TOKEN`.
 4. **Environment variables** (Production and Preview):
    - `PAYLOAD_SECRET`: a random string (`openssl rand -hex 32`)
