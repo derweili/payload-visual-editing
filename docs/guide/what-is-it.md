@@ -38,7 +38,8 @@ hidden characters carry `data-` attributes instead.
 
 ## Requirements
 
-- Payload 3.94+
+- Payload 3.94+. Payload 4 is tested against its pre-releases but not supported yet, see
+  [Payload 4](./payload-4).
 - Next.js 15.4+ or 16
 - React 19
 - For clicks inside the Live Preview: Payload's own

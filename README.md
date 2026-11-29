@@ -42,7 +42,8 @@ Then ask your agent to "set up Payload visual editing". More in
 [docs/ai/setup.md](./docs/ai/setup.md).
 
 Requirements: Payload 3.94+, Next.js 15.4+ / 16, React 19. Runs on Cloudflare Workers (no
-Node-only APIs in package code).
+Node-only APIs in package code). Payload 4 is tested against its pre-releases in CI but not
+supported yet: see [docs/guide/payload-4.md](./docs/guide/payload-4.md).
 
 - **Builds on Payload's preview.** For clicks inside the Live Preview, set up Payload's own
   [Live Preview](https://payloadcms.com/docs/live-preview/overview) first; this plugin adds
@@ -61,6 +62,7 @@ pnpm dev          # test app on http://localhost:3100 (login: packages/visual-ed
 pnpm dev:demo     # demo site on http://localhost:3000 (needs Postgres, see apps/demo/README.md)
 pnpm test:e2e     # Playwright against the test app
 pnpm pack:check   # build, pack, install into an empty project, import and type-check
+pnpm payload:use beta  # point the workspace at a Payload release (here: Payload 4 beta), see below
 pnpm docs:dev     # documentation site (VitePress) on http://localhost:5173
 pnpm docs:build   # build the documentation; fails on dead links
 ```
@@ -75,6 +77,11 @@ pnpm docs:build   # build the documentation; fails on dead links
   `transpilePackages` and `allowImportingTsExtensions` in its tsconfig.
 - **CI** (`.github/workflows/ci.yml`): typecheck, tests, the pack check and the e2e tests on every
   pull request.
+- **Payload 4** (`.github/workflows/payload-4.yml`): the same checks against the Payload 4 `beta`
+  on every pull request, and against `beta` and `canary` nightly. Not a required check while
+  Payload 4 is a pre-release. Code that only one Payload major needs is tagged `[payload-3]` or
+  `[payload-4]` in a comment. See [ADR 0002](./docs/adr/0002-testing-payload-majors.md) and
+  [the test app's README](./packages/visual-editing-dev/README.md#testing-against-payload-4).
 - **Docs:** a VitePress site in [`docs/`](./docs) (guides, reference, architecture, ADRs). The
   homepage (`docs/index.md`) is the marketing page; its components live in
   `docs/.vitepress/theme/`. The demo video is hosted elsewhere: set `video.src` in the
