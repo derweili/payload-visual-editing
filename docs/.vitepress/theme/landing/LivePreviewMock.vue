@@ -192,7 +192,7 @@ onUnmounted(() => stops.forEach((stop) => stop()))
             {{ tab }}
           </button>
         </div>
-        <div class="mt-5 min-h-56" :aria-live="running ? 'off' : 'polite'">
+        <div class="mt-5 min-h-62" :aria-live="running ? 'off' : 'polite'">
           <p class="mb-3 font-mono text-[10px] text-muted-foreground uppercase">
             {{ selected === 'title' ? 'Hero' : 'Team · 3 rows' }}
           </p>
