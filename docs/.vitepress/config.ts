@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'Live Preview', link: '/guide/live-preview' },
           { text: 'Caching and production safety', link: '/guide/caching' },
           { text: 'Known limitations', link: '/guide/known-limitations' },
+          { text: 'Payload 4', link: '/guide/payload-4' },
         ],
       },
       {

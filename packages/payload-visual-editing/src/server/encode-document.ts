@@ -146,7 +146,7 @@ function encodeValue(
       if (Array.isArray(value)) {
         value.forEach((row, index) => {
           if (!isRecord(row) || typeof row.blockType !== 'string') return
-          const block = findBlock(walk, field.blockReferences ?? field.blocks, row.blockType)
+          const block = findBlock(walk, blocksOf(field), row.blockType)
           if (block) encodeFields(walk, block.flattenedFields, row, appendPath(path, index), locale)
         })
       }
@@ -157,6 +157,17 @@ function encodeValue(
       // number, date, select, email, json, code, point, checkbox, join: not text content.
       return value
   }
+}
+
+/**
+ * The blocks of a blocks field, as objects or slugs of blocks defined in `config.blocks`.
+ * [payload-4] `blocks` holds both. [payload-3] Blocks referenced by slug are in `blockReferences`
+ * instead; without Payload 3, this is `field.blocks`.
+ */
+function blocksOf(field: Extract<FlattenedField, { type: 'blocks' }>): (FlattenedBlock | string)[] {
+  // [payload-3]
+  const { blockReferences } = field as { blockReferences?: (FlattenedBlock | string)[] }
+  return blockReferences ?? field.blocks
 }
 
 function findBlock(walk: Walk, blocks: (FlattenedBlock | string)[], slug: string) {

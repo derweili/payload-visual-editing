@@ -44,3 +44,49 @@ and import paths without extensions.
 
 CI (`.github/workflows/ci.yml`) runs the tests, the pack check and the e2e tests on every pull
 request.
+
+## Testing against Payload 4
+
+The same app and tests run against Payload 4. Only the installed versions change. The reasoning
+behind this setup is in [ADR 0002](../../docs/adr/0002-testing-payload-majors.md).
+
+```sh
+# Payload 4 needs Node ^24.22.3 || >=26.13.1
+pnpm payload:use beta          # or canary, or an exact version such as 4.0.0-beta.12
+pnpm -r --filter '!@derweili/payload-visual-editing-demo' typecheck
+pnpm test
+pnpm pack:check
+pnpm test:e2e
+
+pnpm payload:use --restore     # back to the pinned Payload 3
+```
+
+`payload:use` (`scripts/use-payload.mjs`) rewrites the `payload` and `@payloadcms/*` pins in
+`packages/*` and bumps React if `@payloadcms/ui` needs it. It then reinstalls and regenerates this
+app's import map, whose paths differ between the majors. Don't commit the result. The swap
+refuses to start while the files it writes have uncommitted changes, so `--restore` can't discard
+your own edits.
+
+The demo (`apps/demo`) stays on Payload 3, so leave it out of the type check (`--filter` above). It
+can't type-check against the plugin's source while that resolves Payload 4.
+
+In CI, `.github/workflows/payload-4.yml` runs these steps on every pull request (`beta`) and nightly
+(`beta` and `canary`). The job summary names the exact version tested. The workflow isn't a
+required check, so a red run doesn't block a merge. It usually means a new Payload pre-release
+changed something.
+
+### Code for one major
+
+Tag code that only one Payload major needs with a comment, so it can be found later:
+
+- `[payload-3]`: only for Payload 3. Delete it when Payload 3 support is dropped.
+- `[payload-4]`: needed because of Payload 4. It stays.
+
+```sh
+grep -rn '\[payload-3\]' --exclude-dir=node_modules .
+```
+
+Prefer one code path that works on both majors: read whichever property exists, or set both config
+keys when each major ignores the other's. Avoid branching on the installed version. The admin
+markup contract test (`packages/payload-visual-editing/test/payload-markup.test.ts`) accepts both
+majors' file layouts. When a Payload release moves a component, extend it the same way.

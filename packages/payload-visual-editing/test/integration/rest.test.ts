@@ -21,7 +21,8 @@ async function setup(key: string, sourceMaps = pluginOptions.sourceMaps) {
   const payload = await getPayload({ config, key })
   if (!seeded) {
     seeded = await seed(payload)
-    await payload.create({ collection: 'users', data: { email: 'editor@example.com', password: 'secret' } })
+    // [payload-4] Local API calls check access unless `overrideAccess: true`
+    await payload.create({ overrideAccess: true, collection: 'users', data: { email: 'editor@example.com', password: 'secret' } })
     ;({ token } = (await payload.login({ collection: 'users', data: { email: 'editor@example.com', password: 'secret' } })) as { token: string })
   }
   const ids = seeded

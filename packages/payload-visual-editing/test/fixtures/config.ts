@@ -178,17 +178,21 @@ export const lexicalBody = {
   },
 }
 
+// [payload-4] The Local API checks access unless `overrideAccess: true` (Payload 3 skipped it by
+// default), so every call here passes it.
 export async function seed(payload: import('payload').Payload) {
   const person = await payload.create({
+    overrideAccess: true,
     collection: 'people',
     locale: 'de',
     data: { name: 'Jane Doe', bio: 'Architektin' },
   })
-  await payload.update({ collection: 'people', id: person.id, locale: 'en', data: { bio: 'Architect' } })
+  await payload.update({ overrideAccess: true, collection: 'people', id: person.id, locale: 'en', data: { bio: 'Architect' } })
 
-  const media = await payload.create({ collection: 'media', data: { alt: 'Ein Bild' } })
+  const media = await payload.create({ overrideAccess: true, collection: 'media', data: { alt: 'Ein Bild' } })
 
   const page = await payload.create({
+    overrideAccess: true,
     collection: 'pages',
     locale: 'de',
     draft: false,
@@ -212,8 +216,9 @@ export async function seed(payload: import('payload').Payload) {
     } as any,
   })
   // English values; array rows are shared (team is not localized), role is localized per row
-  const de = (await payload.findByID({ collection: 'pages', id: page.id, locale: 'de', depth: 0 })) as any
+  const de = (await payload.findByID({ overrideAccess: true, collection: 'pages', id: page.id, locale: 'de', depth: 0 })) as any
   await payload.update({
+    overrideAccess: true,
     collection: 'pages',
     id: page.id,
     locale: 'en',
@@ -224,9 +229,10 @@ export async function seed(payload: import('payload').Payload) {
       localizedItems: [{ label: 'EN one' }],
     } as any,
   })
-  await payload.updateGlobal({ slug: 'header', locale: 'de', data: { nav: [{ label: 'Projekte' }, { label: 'Über uns' }] } as any })
-  const header = (await payload.findGlobal({ slug: 'header', locale: 'de' })) as any
+  await payload.updateGlobal({ overrideAccess: true, slug: 'header', locale: 'de', data: { nav: [{ label: 'Projekte' }, { label: 'Über uns' }] } as any })
+  const header = (await payload.findGlobal({ overrideAccess: true, slug: 'header', locale: 'de' })) as any
   await payload.updateGlobal({
+    overrideAccess: true,
     slug: 'header',
     locale: 'en',
     data: { nav: header.nav.map((row: any, i: number) => ({ ...row, label: ['Projects', 'About'][i] })) } as any,

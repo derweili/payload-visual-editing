@@ -21,7 +21,8 @@ breaking changes.
 
 ## Prerequisites
 
-- Payload 3.94+ with the Next.js admin (`@payloadcms/next`)
+- Payload 3.94+ with the Next.js admin (`@payloadcms/next`). On a Payload 4 pre-release, read
+  [Payload 4](./payload-4) first.
 - Next.js 15.4+ or 16, React 19
 - At least one collection or global with drafts (`versions: { drafts: true }`) that your site renders
 - For clicks inside the Live Preview: Payload's own [Live Preview](https://payloadcms.com/docs/live-preview/overview),

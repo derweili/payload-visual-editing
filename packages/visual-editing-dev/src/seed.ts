@@ -23,22 +23,26 @@ const paragraph = (...children: object[]) => ({
   children,
 })
 
+// [payload-4] The Local API checks access unless `overrideAccess: true` (Payload 3 skipped it by
+// default), so every call here passes it.
 export async function seed(payload: Payload): Promise<void> {
-  const { totalDocs } = await payload.count({ collection: 'users' })
+  const { totalDocs } = await payload.count({ overrideAccess: true, collection: 'users' })
   if (totalDocs > 0) return
 
-  await payload.create({ collection: 'users', data: TEST_USER })
+  await payload.create({ overrideAccess: true, collection: 'users', data: TEST_USER })
 
-  const person = await payload.create({ collection: 'people', locale: 'de', data: { name: 'Jane Doe', bio: 'Architektin' } })
-  await payload.update({ collection: 'people', id: person.id, locale: 'en', data: { bio: 'Architect' } })
+  const person = await payload.create({ overrideAccess: true, collection: 'people', locale: 'de', data: { name: 'Jane Doe', bio: 'Architektin' } })
+  await payload.update({ overrideAccess: true, collection: 'people', id: person.id, locale: 'en', data: { bio: 'Architect' } })
 
   const media = await payload.create({
+    overrideAccess: true,
     collection: 'media',
     data: { alt: 'Ein Bild' },
     file: { data: PNG, mimetype: 'image/png', name: 'sample.png', size: PNG.length },
   })
 
   const page = await payload.create({
+    overrideAccess: true,
     collection: 'pages',
     locale: 'de',
     draft: false,
@@ -73,8 +77,9 @@ export async function seed(payload: Payload): Promise<void> {
   })
 
   // English values; team rows are shared (not localized), role is localized per row
-  const de = (await payload.findByID({ collection: 'pages', id: page.id, locale: 'de', depth: 0 })) as any
+  const de = (await payload.findByID({ overrideAccess: true, collection: 'pages', id: page.id, locale: 'de', depth: 0 })) as any
   await payload.update({
+    overrideAccess: true,
     collection: 'pages',
     id: page.id,
     locale: 'en',
@@ -86,9 +91,10 @@ export async function seed(payload: Payload): Promise<void> {
     } as any,
   })
 
-  await payload.updateGlobal({ slug: 'header', locale: 'de', data: { nav: [{ label: 'Projekte' }, { label: 'Über uns' }] } as any })
-  const header = (await payload.findGlobal({ slug: 'header', locale: 'de' })) as any
+  await payload.updateGlobal({ overrideAccess: true, slug: 'header', locale: 'de', data: { nav: [{ label: 'Projekte' }, { label: 'Über uns' }] } as any })
+  const header = (await payload.findGlobal({ overrideAccess: true, slug: 'header', locale: 'de' })) as any
   await payload.updateGlobal({
+    overrideAccess: true,
     slug: 'header',
     locale: 'en',
     data: { nav: header.nav.map((row: any, i: number) => ({ ...row, label: ['Projects', 'About'][i] })) } as any,

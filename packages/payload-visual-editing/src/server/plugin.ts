@@ -7,6 +7,15 @@ import { resolveSourceMapOptions, type VisualEditingPluginOptions } from './opti
 export const ADMIN_COMPONENT = '@derweili/payload-visual-editing/client#VisualEditingAdmin'
 
 type Hooks = ReturnType<typeof createHooks>
+
+type DocumentControls = { beforeDocumentControls?: unknown[] } & Record<string, unknown>
+/**
+ * A global's admin options, with the edit view components of both majors: [payload-3] `elements`,
+ * [payload-4] `edit`. Without Payload 3, `GlobalConfig['admin']` has the right type.
+ */
+type GlobalAdmin = NonNullable<GlobalConfig['admin']> & {
+  components?: { elements?: DocumentControls; edit?: DocumentControls } & Record<string, unknown>
+}
 type EntityHooks = NonNullable<CollectionConfig['hooks']> | NonNullable<GlobalConfig['hooks']>
 
 /** Adds the plugin's hooks: before the entity's own beforeValidate, after its own afterRead. */
@@ -57,6 +66,7 @@ export const visualEditingPlugin =
                   ...admin,
                   components: {
                     ...admin.components,
+                    // [payload-4] They are in `edit`, as for collections.
                     edit: {
                       ...admin.components?.edit,
                       beforeDocumentControls: [...(admin.components?.edit?.beforeDocumentControls ?? []), ADMIN_COMPONENT],
@@ -69,7 +79,7 @@ export const visualEditingPlugin =
       }),
       globals: (config.globals ?? []).map((global) => {
         if (!globals.has(global.slug)) return global
-        const admin = global.admin ?? {}
+        const admin = (global.admin ?? {}) as GlobalAdmin
         return {
           ...global,
           ...(hooks ? { hooks: withHooks(global.hooks, hooks.global) } : {}),
@@ -79,6 +89,8 @@ export const visualEditingPlugin =
                   ...admin,
                   components: {
                     ...admin.components,
+                    // Each major reads one key and ignores the other.
+                    // [payload-3] Edit view components of a global are in `elements`.
                     elements: {
                       ...admin.components?.elements,
                       beforeDocumentControls: [
@@ -86,8 +98,12 @@ export const visualEditingPlugin =
                         ADMIN_COMPONENT,
                       ],
                     },
+                    edit: {
+                      ...admin.components?.edit,
+                      beforeDocumentControls: [...(admin.components?.edit?.beforeDocumentControls ?? []), ADMIN_COMPONENT],
+                    },
                   },
-                },
+                } as GlobalConfig['admin'],
               }
             : {}),
         }

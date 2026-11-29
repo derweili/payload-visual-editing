@@ -16,7 +16,9 @@ export default async function HomePage({ searchParams }: Props) {
   const locale = requested === 'en' ? 'en' : 'de'
   const { isEnabled: draft } = await draftMode()
   const payload = await getPayload({ config })
-  const read = { locale, draft, depth: 1, context: draft ? { encodeSourceMaps: true } : {} } as const
+  // [payload-4] The Local API checks access unless `overrideAccess: true`; this server-side read
+  // renders drafts for the preview, the way a site's own reads would
+  const read = { locale, draft, depth: 1, overrideAccess: true, context: draft ? { encodeSourceMaps: true } : {} } as const
 
   const { docs } = await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } }, limit: 1, ...read })
   const page = docs[0] as any
