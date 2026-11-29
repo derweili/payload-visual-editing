@@ -178,6 +178,8 @@ export const lexicalBody = {
   },
 }
 
+// [payload-4] The Local API checks access unless `overrideAccess: true` (Payload 3 skipped it by
+// default), so every call here passes it.
 export async function seed(payload: import('payload').Payload) {
   const person = await payload.create({
     overrideAccess: true,

@@ -1,0 +1,130 @@
+name: Payload 4
+
+# The type check, tests, pack check and e2e tests against a Payload 4 pre-release, with the same test
+# app and tests as ci.yml (docs/adr/0002-testing-payload-majors.md). scripts/use-payload.mjs points
+# the packages and the test app at the release before the checks run.
+#
+# - pull requests and pushes to main: `beta`
+# - nightly: `beta` and `canary`, so a breaking change in Payload shows up before it reaches a beta
+# - by hand (Actions → Payload 4 → Run workflow): any dist-tag or exact version
+#
+# Not a required check while Payload 4 is a pre-release: a red run means "Payload 4 broke
+# something", not "this pull request broke something". The job summary names the exact versions
+# tested and which step failed.
+#
+# The demo app (apps/demo) is left out: it isn't migrated to Payload 4.
+on:
+  pull_request:
+    paths-ignore: ['docs/**']
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: 'Payload release to test: a dist-tag (beta, canary) or an exact version'
+        required: true
+        default: beta
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payload-4-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
+
+jobs:
+  test:
+    name: Payload ${{ matrix.payload }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        payload: >-
+          ${{ fromJSON(
+            github.event_name == 'schedule' && '["beta", "canary"]'
+            || github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.payload)
+            || '["beta"]'
+          ) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Payload 4 needs Node ^24.22.3 || >=26.13.1; .nvmrc is 24
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # The locked install first fills the store; the swap below only adds the Payload 4 packages
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Point the workspace at Payload ${{ matrix.payload }}
+        id: swap
+        env:
+          PAYLOAD_TARGET: ${{ matrix.payload }}
+        run: node scripts/use-payload.mjs "${PAYLOAD_TARGET}"
+
+      # Each check runs even when an earlier one failed, so a run shows everything that broke
+      - name: Type check (packages and test app)
+        id: typecheck
+        if: ${{ !cancelled() && steps.swap.outcome == 'success' }}
+        run: pnpm -r --filter '!@derweili/payload-visual-editing-demo' typecheck
+
+      - name: Test
+        id: test
+        if: ${{ !cancelled() && steps.swap.outcome == 'success' }}
+        run: pnpm test
+
+      - name: Build and check the published packages
+        id: pack
+        if: ${{ !cancelled() && steps.swap.outcome == 'success' }}
+        run: pnpm pack:check
+
+      - name: Install Chromium
+        id: chromium
+        if: ${{ !cancelled() && steps.swap.outcome == 'success' }}
+        run: pnpm --filter @derweili/payload-visual-editing-dev exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        id: e2e
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: pnpm test:e2e
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        env:
+          TARGET: ${{ matrix.payload }}
+          VERSION: ${{ steps.swap.outputs.payload-version }}
+          SWAP: ${{ steps.swap.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          TEST: ${{ steps.test.outcome }}
+          PACK: ${{ steps.pack.outcome }}
+          E2E: ${{ steps.e2e.outcome }}
+        run: |
+          icon() { case "$1" in success) echo "✅ passed" ;; failure) echo "❌ failed" ;; *) echo "⏭️ ${1:-not run}" ;; esac; }
+          {
+            echo "| Payload | Install | Type check | Tests | Pack check | e2e |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            echo "| \`${VERSION:-$TARGET}\` | $(icon "$SWAP") | $(icon "$TYPECHECK") | $(icon "$TEST") | $(icon "$PACK") | $(icon "$E2E") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload traces of failed tests
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces-payload-${{ matrix.payload }}
+          path: packages/visual-editing-dev/test-results/
+          retention-days: 7

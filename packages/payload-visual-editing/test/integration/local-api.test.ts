@@ -23,6 +23,8 @@ beforeAll(async () => {
   ;({ pageId, personId } = await seed(payload))
 })
 
+// [payload-4] The Local API checks access unless `overrideAccess: true` (Payload 3 skipped it by
+// default), so every call here passes it.
 const read = (args: Record<string, unknown> = {}) =>
   payload.findByID({ overrideAccess: true, collection: 'pages', id: pageId, locale: 'de', depth: 0, ...args } as any) as Promise<any>
 const encoded = (args: Record<string, unknown> = {}) => read({ ...args, context: { encodeSourceMaps: true } })
@@ -78,7 +80,7 @@ describe('with context.encodeSourceMaps', () => {
       expect(stegaClean(doc.title)).toBe('Entwurf')
       expect(at(doc.title)).toEqual(page('title', 'de'))
     } finally {
-      // All locales: Payload 4 publishes only the given locale, which drops the other locales'
+      // All locales: [payload-4] publishes only the given locale, which drops the other locales'
       // values from the published document
       await payload.update({
         overrideAccess: true,

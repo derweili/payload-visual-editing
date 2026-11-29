@@ -10,6 +10,7 @@
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @derweili/payload-visual-editing-dev test:e2e",
     "pack:check": "pnpm --filter @derweili/payload-visual-editing-dev pack:check",
+    "payload:use": "node scripts/use-payload.mjs",
     "dev": "pnpm --filter @derweili/payload-visual-editing-dev dev",
     "dev:demo": "pnpm --filter @derweili/payload-visual-editing-demo dev",
     "docs:dev": "pnpm --filter @derweili/payload-visual-editing-docs dev",

@@ -25,7 +25,7 @@ const packageDir = (name: string) => {
   return entry.slice(0, entry.lastIndexOf(`/node_modules/${name}/`) + `/node_modules/${name}/`.length)
 }
 const ui = (file: string) => readFileSync(join(packageDir('@payloadcms/ui'), 'dist', file), 'utf8')
-/** The first of `files` that exists: Payload 4 moved some components into other files. */
+/** The first of `files` that exists: [payload-4] moved some components into other files. */
 const uiAny = (...files: string[]) => {
   const file = files.find((f) => existsSync(join(packageDir('@payloadcms/ui'), 'dist', f)))
   if (!file) throw new Error(`none of ${files.join(', ')} exists in @payloadcms/ui`)
@@ -40,8 +40,8 @@ describe('Payload admin markup the DOM adapter relies on', () => {
     const tab = ui('fields/Tabs/Tab/index.js')
     expect(tabs).toContain(`baseClass = '${TABS_CLASS}'`)
     expect(tab).toContain(`'${TAB_BUTTON_CLASS}'`)
-    // Payload 3 builds the active modifier in Tab; Payload 4 in the shared TabButton, from the
-    // `modifierClassName` Tab passes (its baseClass)
+    // [payload-3] Tab builds the active modifier itself. [payload-4] The shared TabButton builds it
+    // from the `modifierClassName` Tab passes (its baseClass).
     if (!tab.includes('--active')) {
       expect(tab).toMatch(/modifierClassName: baseClass/)
       expect(ui('elements/Tabs/index.js')).toContain('`${modifierClassName}--active`')
@@ -57,23 +57,28 @@ describe('Payload admin markup the DOM adapter relies on', () => {
   })
 
   it('field ids: field-<path with . as __>', () => {
-    const literal = /id: `field-\$\{path\??\.replace\(\/\\\.\/g, ['"]__['"]\)\}`/
+    // An id template `field-${path with . as __}`, assigned to `id` directly or through a variable
+    // (`t1 = idFromProps ?? \`field-…\``). Not a className: some inputs carry the same string as a
+    // class, which would hide a changed id.
+    const template = /(?<!className: )`field-\$\{path\??\.replace\(\/\\\.\/g, ['"]__['"]\)\}`/
     const files = [
       ['fields/Text/Input.js'],
       ['fields/Textarea/Input.js'],
       ['fields/Upload/Input.js'],
+      // [payload-4] Number/Input.js, [payload-3] Number/index.js
       ['fields/Number/Input.js', 'fields/Number/index.js'],
     ]
     for (const candidates of files) {
       const source = uiAny(...candidates)
-      if (literal.test(source)) continue
-      // Payload 4: generateFieldID(path, editDepth, uuid), or the same template compiled with
-      // the regex hoisted into a variable
+      if (template.test(source)) continue
       if (source.includes('generateFieldID(path, editDepth')) {
+        // [payload-4] 4.0.0-beta.12: a shared helper (the editDepth/uuid suffixes don't apply in the
+        // top-level edit view)
         const generate = ui('utilities/generateFieldID.js')
         expect(generate).toContain("prefix = 'field'")
         expect(generate).toMatch(/\$\{prefix\}-\$\{path\.replace\(\/\\\.\/g, '__'\)\}\$\{editDepth > 1/)
       } else {
+        // The React Compiler hoists the regex into a variable: `t10 = /\./g; … path.replace(t10, "__")`
         expect(source, candidates[0]).toMatch(/id: `field-\$\{t\d+\}`/)
         expect(source, candidates[0]).toMatch(/= \/\\\.\/g;[\s\S]*\.replace\(t\d+, "__"\)/)
       }

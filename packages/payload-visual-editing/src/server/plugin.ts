@@ -9,7 +9,10 @@ export const ADMIN_COMPONENT = '@derweili/payload-visual-editing/client#VisualEd
 type Hooks = ReturnType<typeof createHooks>
 
 type DocumentControls = { beforeDocumentControls?: unknown[] } & Record<string, unknown>
-/** A global's admin options, with the edit view components of Payload 3 (`elements`) and 4 (`edit`). */
+/**
+ * A global's admin options, with the edit view components of both majors: [payload-3] `elements`,
+ * [payload-4] `edit`. Without Payload 3, `GlobalConfig['admin']` has the right type.
+ */
 type GlobalAdmin = NonNullable<GlobalConfig['admin']> & {
   components?: { elements?: DocumentControls; edit?: DocumentControls } & Record<string, unknown>
 }
@@ -63,6 +66,7 @@ export const visualEditingPlugin =
                   ...admin,
                   components: {
                     ...admin.components,
+                    // [payload-4] They are in `edit`, as for collections.
                     edit: {
                       ...admin.components?.edit,
                       beforeDocumentControls: [...(admin.components?.edit?.beforeDocumentControls ?? []), ADMIN_COMPONENT],
@@ -85,8 +89,8 @@ export const visualEditingPlugin =
                   ...admin,
                   components: {
                     ...admin.components,
-                    // Payload 3 reads global edit view components from `elements`, Payload 4
-                    // from `edit` (as for collections). Each ignores the other key.
+                    // Each major reads one key and ignores the other.
+                    // [payload-3] Edit view components of a global are in `elements`.
                     elements: {
                       ...admin.components?.elements,
                       beforeDocumentControls: [

@@ -160,10 +160,12 @@ function encodeValue(
 }
 
 /**
- * The blocks of a blocks field. Payload 3 keeps blocks referenced by slug in `blockReferences`;
- * Payload 4 merges them into `blocks`, as `(FlattenedBlock | string)[]`.
+ * The blocks of a blocks field, as objects or slugs of blocks defined in `config.blocks`.
+ * [payload-4] `blocks` holds both. [payload-3] Blocks referenced by slug are in `blockReferences`
+ * instead; without Payload 3, this is `field.blocks`.
  */
 function blocksOf(field: Extract<FlattenedField, { type: 'blocks' }>): (FlattenedBlock | string)[] {
+  // [payload-3]
   const { blockReferences } = field as { blockReferences?: (FlattenedBlock | string)[] }
   return blockReferences ?? field.blocks
 }
