@@ -3,7 +3,7 @@ import type { CollectionConfig, Config, GlobalConfig, Plugin } from 'payload'
 import { createHooks } from './hooks.ts'
 import { resolveSourceMapOptions, type VisualEditingPluginOptions } from './options.ts'
 
-/** Import map path of the admin component that focuses fields (src/client/VisualEditingAdmin.tsx). */
+/** Import map path of the admin component that focuses fields (src/client/VisualEditingAdmin.ts). */
 export const ADMIN_COMPONENT = '@derweili/payload-visual-editing/client#VisualEditingAdmin'
 
 type Hooks = ReturnType<typeof createHooks>

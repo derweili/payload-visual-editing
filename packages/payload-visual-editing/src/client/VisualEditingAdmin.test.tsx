@@ -37,7 +37,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(state.search),
 }))
 
-const { VisualEditingAdmin } = await import('./VisualEditingAdmin.tsx')
+const { VisualEditingAdmin } = await import('./VisualEditingAdmin.ts')
 
 let root: Root
 const mount = async () => {
