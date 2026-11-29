@@ -3,6 +3,8 @@ export interface Snippet {
   label: string
   lang: 'bash' | 'ts' | 'tsx' | 'txt'
   code: string
+  /** 1-based line numbers to emphasise. */
+  highlight?: number[]
 }
 
 export const setupTabs: Snippet[] = [
@@ -15,6 +17,7 @@ export const setupTabs: Snippet[] = [
   {
     label: 'payload.config.ts',
     lang: 'ts',
+    highlight: [2, 7, 8, 9, 10],
     code: `import { buildConfig } from 'payload'
 import { visualEditingPlugin } from '@derweili/payload-visual-editing/server'
 
@@ -31,6 +34,7 @@ export default buildConfig({
   {
     label: 'Read drafts',
     lang: 'ts',
+    highlight: [7],
     code: `const { isEnabled: draft } = await draftMode()
 
 const page = await payload.findByID({
@@ -43,6 +47,7 @@ const page = await payload.findByID({
   {
     label: 'layout.tsx',
     lang: 'tsx',
+    highlight: [2, 10],
     code: `import { draftMode } from 'next/headers'
 import { VisualEditing } from '@derweili/payload-visual-editing-overlay/react'
 

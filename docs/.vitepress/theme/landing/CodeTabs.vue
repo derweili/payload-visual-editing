@@ -36,7 +36,7 @@ const lines = computed(() => data.setup[active.value] ?? data.setup[0]!)
       </button>
     </div>
     <div class="flex items-start justify-between gap-2 p-4 sm:p-5">
-      <pre class="min-h-[19rem] min-w-0 overflow-x-auto font-mono text-[13px] leading-relaxed"><code><CodeLines :key="active" :lines="lines" animate /></code></pre>
+      <pre class="-ml-4 min-h-[19rem] min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-relaxed sm:-ml-5 [&_.code-line]:pl-4 sm:[&_.code-line]:pl-5"><code><CodeLines :key="active" :lines="lines" :highlight="tab.highlight" animate /></code></pre>
       <CopyButton :text="tab.code" :snippet="`setup-${tab.label}`" />
     </div>
   </div>
