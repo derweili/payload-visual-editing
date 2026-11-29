@@ -298,6 +298,11 @@
   animation: pve-code-line 420ms var(--ease-out-expo) both;
   animation-delay: calc(var(--l, 0) * 24ms);
 }
+/* Emphasised lines in a code snippet. */
+.code-line-hl {
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
 @keyframes pve-code-line {
   from {
     opacity: 0;
