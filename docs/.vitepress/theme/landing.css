@@ -130,13 +130,18 @@
   opacity: 0;
   transition: opacity 180ms;
 }
-.demo-editable:hover::before,
 .demo-editable:focus-visible::before,
 .demo-target::before,
-.demo-editable:hover .demo-edit-tag,
 .demo-editable:focus-visible .demo-edit-tag,
 .demo-target .demo-edit-tag {
   opacity: 1;
+}
+/* Only on devices with a real hover; touch would leave the outline stuck after a tap. */
+@media (hover: hover) {
+  .demo-editable:hover::before,
+  .demo-editable:hover .demo-edit-tag {
+    opacity: 1;
+  }
 }
 .demo-cursor {
   transition:
@@ -284,13 +289,12 @@
     scale 380ms var(--ease-spring);
   pointer-events: none;
 }
-.pve-hover-edit:hover::after {
-  opacity: 1;
-  scale: 1;
-}
-.pve-hover-edit:hover .pve-hover-tag {
-  opacity: 1;
-  scale: 1;
+@media (hover: hover) {
+  .pve-hover-edit:hover::after,
+  .pve-hover-edit:hover .pve-hover-tag {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 /* Code tabs: lines slide in one after another when the tab changes. */
