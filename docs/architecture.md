@@ -12,7 +12,8 @@ part are in [docs/adr](./adr/); where this page and an ADR disagree, the ADR win
 
 **In scope (0.x):**
 
-- Encoding of `text`, `textarea` and Lexical `richText` text in collections and globals, only for
+- Encoding of `text`, `textarea` and Lexical `richText` text (including the fields of Lexical blocks,
+  ADR 0002) in collections and globals, only for
   requests that ask for it (Draft Mode).
 - Paths through arrays, groups, named and unnamed tabs, collapsibles, rows, blocks and localized
   fields.

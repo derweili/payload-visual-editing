@@ -1,12 +1,13 @@
 /**
  * Integration test fixtures: every field shape the plugin supports (named and unnamed tabs, arrays in tabs,
- * nested arrays, groups, collapsible + row, blocks, localized fields, Lexical, a relationship,
+ * nested arrays, groups, collapsible + row, blocks, localized fields, Lexical with blocks and inline
+ * blocks, a relationship,
  * a localized global), on Payload's D1 adapter with an in-memory Miniflare D1.
  */
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
-import { buildConfig, type CollectionConfig, type Config, type GlobalConfig } from 'payload'
+import { buildConfig, type Block, type CollectionConfig, type Config, type GlobalConfig } from 'payload'
 
 import { visualEditingPlugin, type VisualEditingPluginOptions } from '../../src/server/index.ts'
 
@@ -17,6 +18,22 @@ export const People: CollectionConfig = {
     { name: 'name', type: 'text' },
     { name: 'bio', type: 'textarea', localized: true },
   ],
+}
+
+/** A Lexical block with a nested rich text field (BlocksFeature). */
+export const Callout: Block = {
+  slug: 'callout',
+  fields: [
+    { name: 'title', type: 'text' },
+    { name: 'tone', type: 'select', options: ['info', 'warning'] },
+    { name: 'text', type: 'richText', editor: lexicalEditor() },
+  ],
+}
+
+/** A Lexical inline block. */
+export const Mention: Block = {
+  slug: 'mention',
+  fields: [{ name: 'label', type: 'text' }],
 }
 
 export const Pages: CollectionConfig = {
@@ -73,7 +90,13 @@ export const Pages: CollectionConfig = {
       type: 'blocks',
       blocks: [{ slug: 'quote', fields: [{ name: 'quote', type: 'text' }] }],
     },
-    { name: 'body', type: 'richText' },
+    {
+      name: 'body',
+      type: 'richText',
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [Callout], inlineBlocks: [Mention] })],
+      }),
+    },
     { name: 'author', type: 'relationship', relationTo: 'people' },
     { name: 'image', type: 'relationship', relationTo: 'media' },
     { name: 'slug', type: 'text' },
@@ -134,7 +157,22 @@ export async function makeConfig(
   })
 }
 
-/** A Lexical document with two paragraphs and a link. */
+const paragraph = (...children: unknown[]) => ({
+  type: 'paragraph',
+  version: 1,
+  direction: 'ltr',
+  format: '',
+  indent: 0,
+  textFormat: 0,
+  children,
+})
+const text = (value: string) => ({ type: 'text', version: 1, text: value, format: 0, detail: 0, mode: 'normal', style: '' })
+
+/** Ids of the Lexical blocks in `lexicalBody` (Lexical gives each block an ObjectId). */
+export const CALLOUT_ID = '65f1c0ffee0000000000c001'
+export const MENTION_ID = '65f1c0ffee0000000000c002'
+
+/** A Lexical document with two paragraphs and a link, a block and an inline block. */
 export const lexicalBody = {
   root: {
     type: 'root',
@@ -174,6 +212,23 @@ export const lexicalBody = {
           },
         ],
       },
+      {
+        type: 'block',
+        version: 2,
+        format: '',
+        fields: {
+          id: CALLOUT_ID,
+          blockName: '',
+          blockType: 'callout',
+          title: 'Achtung',
+          tone: 'warning',
+          text: { root: { type: 'root', version: 1, direction: 'ltr', format: '', indent: 0, children: [paragraph(text('Im Block'))] } },
+        },
+      },
+      paragraph(
+        text('Von '),
+        { type: 'inlineBlock', version: 1, fields: { id: MENTION_ID, blockName: '', blockType: 'mention', label: 'Jane' } },
+      ),
     ],
   },
 }

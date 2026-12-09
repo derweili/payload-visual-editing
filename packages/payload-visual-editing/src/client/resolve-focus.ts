@@ -1,4 +1,4 @@
-import { isIndexSegment, parsePath, type PathSegment } from '@derweili/payload-visual-editing-core'
+import { formatPath, isIndexSegment, isNodeSegment, parsePath, type PathSegment } from '@derweili/payload-visual-editing-core'
 
 /**
  * Turns a data path (`team.1.links.0.label`) into the steps that make the field visible in the
@@ -69,10 +69,13 @@ export function resolveFocus(fields: FieldLike[], path: string, options: Resolve
   } catch {
     return null // malformed, e.g. "a..b"
   }
+  // Inside a Lexical block (`body.@<id>.title`): focus the rich text field for now (ADR 0002 §5)
+  const node = segments.findIndex(isNodeSegment)
+  if (node !== -1) segments = segments.slice(0, node)
   if (segments.length === 0) return null
   const steps: FocusStep[] = []
   return walkFields(fields, { segments, prefix: '', ordinal: { next: 0 }, steps }, options)
-    ? { steps, path }
+    ? { steps, path: formatPath(segments) }
     : null
 }
 

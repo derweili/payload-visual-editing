@@ -72,6 +72,8 @@ Every text node of a Lexical field carries the ref of the field itself (e.g. `bo
 position would be easy, but focusing a single node in the admin needs the Lexical editor API.
 Adding an optional node key to the ref later is not a breaking protocol change.
 
+Custom blocks inside Lexical get their own paths: see [ADR 0002](./0002-lexical-blocks).
+
 ## 7. Package setup
 
 - Only the three library packages are published. The test app, the demo and the docs stay

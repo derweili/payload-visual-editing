@@ -92,6 +92,7 @@ Doing it once in a shared mapper and image component covers every image of a sit
 | upload, relationship (populated) | the related document is tagged (`sourceOf(doc.image)`). Its own fields are encoded with its own ref if its collection is in scope |
 | number, date, select, radio, checkbox, point, excluded/skipped text | tagged on the parent (`fieldSourceOf(doc, 'year')`) |
 | arrays, blocks, groups, named tabs | walked; paths include indices (`team.1.links.0.label`) |
+| Lexical blocks and inline blocks (`BlocksFeature`) | fields walked like a block's; the path names the block by its id (`body.@65f1….title`). The block node is tagged (`sourceOf(node)`), for its wrapper. The admin focuses the rich text field |
 | ids, `blockType`, virtual fields | untouched |
 
 With `locale: 'all'`, each locale's value gets a ref with its own locale.

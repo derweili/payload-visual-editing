@@ -27,7 +27,8 @@ Sites normally don't need it directly. The plugin and the overlay re-export what
 - `stegaSplitParts(text, separator, map?)`: splits the visible text and gives every part the ref.
 
 **Paths:** `parsePath('team.1.label')` gives `['team', 1, 'label']`. Also `formatPath`,
-`appendPath`, `stripIndices`, `isIndexSegment`.
+`appendPath`, `stripIndices`, `isIndexSegment`, `nodeSegment`, `isNodeSegment`. Inside Lexical rich text, `@<id>` names a
+block by its id: `body.@65f1….title`.
 
 **Admin URLs:** `buildAdminUrl(ref, { adminRoute, serverURL })` builds
 `/admin/collections/<slug>/<id>?field=<path>&locale=<code>`. `FIELD_PARAM` and `LOCALE_PARAM` name

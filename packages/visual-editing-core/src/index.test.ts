@@ -22,6 +22,7 @@ describe('public API', () => {
         'hasStega',
         'isFocusMessage',
         'isIndexSegment',
+        'isNodeSegment',
         'isReadyMessage',
         'isSourceRef',
         'parsePath',
@@ -38,6 +39,7 @@ describe('public API', () => {
         'withSource',
         'setFieldSource',
         'looksLikeUrlOrDate',
+        'nodeSegment',
         'stripIndices',
       ].sort(),
     )

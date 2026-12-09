@@ -3,6 +3,9 @@
  *
  * Named tabs and groups appear in the path; unnamed tabs, collapsibles and rows don't
  * (they don't nest data). A segment made only of digits is always an array index.
+ *
+ * Inside a Lexical rich text field, `@<id>` names a block node by its id (ADR 0002):
+ * "body.@65f1c0ffee0000000000abcd.title".
  */
 
 export type PathSegment = string | number
@@ -41,14 +44,30 @@ export function appendPath(base: string, ...segments: PathSegment[]): string {
   return formatPath([...parsePath(base), ...segments])
 }
 
-/** Drops array indices: "team.2.name" → "team.name" (the schema-level path). */
+/**
+ * Drops array indices and Lexical node segments: "team.2.name" → "team.name",
+ * "body.@65f1….title" → "body.title" (the schema-level path).
+ */
 export function stripIndices(path: string): string {
   return parsePath(path)
-    .filter((segment) => typeof segment === 'string')
+    .filter((segment) => typeof segment === 'string' && !isNodeSegment(segment))
     .join('.')
 }
 
 /** True when the segment is an array index. */
 export function isIndexSegment(segment: PathSegment): segment is number {
   return typeof segment === 'number'
+}
+
+const NODE_PREFIX = '@'
+const NODE_ID_PATTERN = /^[\w-]+$/
+
+/** The path segment of a Lexical block node: "@65f1…". null for ids that can't be one. */
+export function nodeSegment(id: unknown): string | null {
+  return typeof id === 'string' && NODE_ID_PATTERN.test(id) ? NODE_PREFIX + id : null
+}
+
+/** True when the segment names a Lexical block node ("@65f1…"). */
+export function isNodeSegment(segment: PathSegment): boolean {
+  return typeof segment === 'string' && segment.startsWith(NODE_PREFIX)
 }

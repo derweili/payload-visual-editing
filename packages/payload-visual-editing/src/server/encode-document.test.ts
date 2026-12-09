@@ -12,6 +12,18 @@ const f = (field: Record<string, unknown>) => field as unknown as FlattenedField
 const quoteBlock = { slug: 'quote', fields: [], flattenedFields: [f({ name: 'id', type: 'text' }), f({ name: 'quote', type: 'text' })] } as unknown as FlattenedBlock
 const sharedBlock = { slug: 'shared', fields: [], flattenedFields: [f({ name: 'heading', type: 'text' })] } as unknown as FlattenedBlock
 
+// Fields of the Lexical blocks (BlocksFeature), by blockType
+const lexicalBlocks: Record<string, FlattenedField[]> = {
+  callout: [
+    f({ name: 'id', type: 'text' }),
+    f({ name: 'title', type: 'text' }),
+    f({ name: 'variant', type: 'select' }),
+    f({ name: 'items', type: 'array', flattenedFields: [f({ name: 'id', type: 'text' }), f({ name: 'label', type: 'text' })] }),
+    f({ name: 'text', type: 'richText' }),
+  ],
+  mention: [f({ name: 'id', type: 'text' }), f({ name: 'label', type: 'text' })],
+}
+
 const fields: FlattenedField[] = [
   f({ name: 'id', type: 'text' }),
   f({ name: 'title', type: 'text', localized: true }),
@@ -82,6 +94,7 @@ const encode = (data: Record<string, any>, overrides: Partial<EncodeDocumentArgs
     skip: false,
     shouldEncodePath: (path) => !createPathMatcher(['slug'])(path),
     resolveBlock: (slug) => (slug === 'shared' ? sharedBlock : undefined),
+    resolveLexicalBlock: (_field, node) => lexicalBlocks[(node.fields as any)?.blockType],
     ...overrides,
   })
   return data
@@ -237,5 +250,84 @@ describe('encodeDocument', () => {
   it('tolerates null, missing and malformed values', () => {
     const doc = encode({ title: null, team: [null, 'x', { name: null }], hero: 'x', layout: [{ blockType: 1 }], body: { root: 'x' } })
     expect(doc).toEqual({ title: null, team: [null, 'x', { name: null }], hero: 'x', layout: [{ blockType: 1 }], body: { root: 'x' } })
+  })
+})
+
+describe('encodeDocument: Lexical blocks (ADR 0002)', () => {
+  const block = (type: 'block' | 'inlineBlock', fields: Record<string, unknown>) => ({ type, version: 2, fields })
+  const richText = (...children: unknown[]) => ({ root: { type: 'root', children } })
+  const paragraph = (...children: unknown[]) => ({ type: 'paragraph', children })
+  const text = (value: string) => ({ type: 'text', text: value })
+
+  const makeBody = () =>
+    richText(
+      paragraph(text('Before '), block('inlineBlock', { id: 'in1', blockType: 'mention', label: 'Jane' })),
+      block('block', {
+        id: 'c1',
+        blockType: 'callout',
+        blockName: 'Note',
+        title: 'Heads up',
+        variant: 'warning',
+        items: [{ id: 'r1', label: 'One' }],
+        text: richText(paragraph(text('Inner')), block('block', { id: 'c2', blockType: 'callout', title: 'Nested' })),
+      }),
+      block('block', { blockType: 'callout', title: 'No id' }),
+      block('block', { id: 'u1', blockType: 'unknown', title: 'Unknown' }),
+    )
+
+  const encodeBody = (overrides: Partial<EncodeDocumentArgs> = {}) => encode({ body: makeBody() }, overrides).body.root.children
+  const [inlineParagraph, callout, withoutId, unknown] = encodeBody()
+
+  it('puts the block id into the path of the fields inside a block', () => {
+    expect(at(inlineParagraph.children[0].text)).toEqual(page('body'))
+    expect(at(inlineParagraph.children[1].fields.label)).toEqual(page('body.@in1.label'))
+    expect(at(callout.fields.title)).toEqual(page('body.@c1.title'))
+    expect(at(callout.fields.items[0].label)).toEqual(page('body.@c1.items.0.label'))
+  })
+
+  it('walks rich text nested in a block', () => {
+    const [innerParagraph, nested] = callout.fields.text.root.children
+    expect(at(innerParagraph.children[0].text)).toEqual(page('body.@c1.text'))
+    expect(at(nested.fields.title)).toEqual(page('body.@c1.text.@c2.title'))
+  })
+
+  it('tags block nodes and values without stega text', () => {
+    expect(sourceOf(callout)).toEqual(page('body.@c1'))
+    expect(sourceOf(inlineParagraph.children[1])).toEqual(page('body.@in1'))
+    expect(fieldSourceOf(callout.fields, 'variant')).toEqual(page('body.@c1.variant'))
+  })
+
+  it('never encodes id, blockType or blockName', () => {
+    expect(callout.fields).toMatchObject({ id: 'c1', blockType: 'callout', blockName: 'Note' })
+    expect(callout.fields.items[0].id).toBe('r1')
+  })
+
+  it('leaves blocks without an id or a known block type alone', () => {
+    expect(withoutId.fields.title).toBe('No id')
+    expect(sourceOf(withoutId)).toBeNull()
+    expect(unknown.fields.title).toBe('Unknown')
+    expect(sourceOf(unknown)).toBeNull()
+  })
+
+  it('changes nothing but appended hidden characters', () => {
+    expect(stegaClean(encode({ body: makeBody() }))).toEqual({ body: makeBody() })
+  })
+
+  it('matches include/exclude without the block id', () => {
+    const skipTitles = encodeBody({ shouldEncodePath: (path) => !createPathMatcher(['body.title'])(path) })
+    expect(skipTitles[1].fields.title).toBe('Heads up')
+    expect(hasStega(skipTitles[1].fields.items[0].label)).toBe(true)
+
+    const [paragraph, block] = encodeBody({ shouldEncodePath: (path) => !createPathMatcher(['body.**'])(path) })
+    expect(paragraph.children[0].text).toBe('Before ')
+    expect(block.fields.title).toBe('Heads up')
+    expect(block.fields.items[0].label).toBe('One')
+    expect(block.fields.text.root.children[0].children[0].text).toBe('Inner')
+  })
+
+  it('gives refs inside a localized rich text field its locale', () => {
+    const data = { body: makeBody() }
+    encode(data, { fields: [f({ name: 'body', type: 'richText', localized: true })] })
+    expect(at((data.body.root.children[1] as any).fields.title)).toEqual(page('body.@c1.title', 'de'))
   })
 })

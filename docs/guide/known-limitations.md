@@ -12,6 +12,9 @@
 - **Collapsibles that start collapsed** (`admin.initCollapsed`) aren't opened. Payload reads their
   state once, on mount.
 - **Uploads** have no input; the field's edit button gets the focus.
+- **Lexical blocks:** a click on a value inside a block focuses the rich text field, not the field
+  inside the block yet. Blocks without an id (Lexical JSON written without ids) aren't encoded. See
+  [ADR 0002](/adr/0002-lexical-blocks).
 
 ## When Payload's admin markup changes
 
