@@ -93,6 +93,12 @@ describe('resolveFocus', () => {
     expect(resolve('body')).toEqual({ path: 'body', steps: [] })
   })
 
+  it('a path into a Lexical block focuses the rich text field (ADR 0002)', () => {
+    expect(resolve('body.@65f1.title')).toEqual({ path: 'body', steps: [] })
+    expect(resolve('body.@65f1.text.@65f2.items.0.label')).toEqual({ path: 'body', steps: [] })
+    expect(resolve('@65f1.title')).toBeNull()
+  })
+
   it('counts tabs fields per scope: inside a row, and nested in a tab', () => {
     // The second tabs field of the form (the first sits before it at the top level)
     expect(resolve('a')?.steps).toEqual([{ type: 'tab', ordinal: 1, index: 0 }])

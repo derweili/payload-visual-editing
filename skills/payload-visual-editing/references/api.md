@@ -20,7 +20,8 @@ visualEditingPlugin({
 })
 ```
 
-Path patterns match the data path without array indices (`team.links.label`). `*` is one segment,
+Path patterns match the data path without array indices and Lexical block ids (`team.links.label`,
+`body.title`). `*` is one segment,
 `**` any number. A pattern without a dot matches a field name at any depth. Setting `exclude`
 replaces the defaults: use `[...DEFAULT_EXCLUDE, …]`. Fields named `id` are never encoded.
 
@@ -36,6 +37,7 @@ Also exported: `DEFAULT_EXCLUDE`, `ENCODE_CONTEXT_KEY` (`'encodeSourceMaps'`),
 | upload, relationship (populated) | related document tagged: `sourceOf(doc.image)` |
 | number, date, select, radio, checkbox, point, excluded/skipped text | tagged on the parent: `fieldSourceOf(doc, 'year')` |
 | arrays, blocks, groups, named tabs | walked; paths include indices (`team.1.links.0.label`) |
+| Lexical blocks and inline blocks (`BlocksFeature`) | fields walked; path names the block by id (`body.@65f1….title`); block node tagged: `sourceOf(node)` |
 | ids, `blockType`, virtual fields | untouched |
 
 ## Overlay (`@derweili/payload-visual-editing-overlay`)

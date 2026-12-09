@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { appendPath, formatPath, isIndexSegment, parsePath, stripIndices } from './path.ts'
+import { appendPath, formatPath, isIndexSegment, isNodeSegment, nodeSegment, parsePath, stripIndices } from './path.ts'
 
 describe('parsePath', () => {
   it.each([
@@ -58,6 +58,28 @@ describe('stripIndices', () => {
     expect(stripIndices('team.2.links.0.label')).toBe('team.links.label')
     expect(stripIndices('title')).toBe('title')
     expect(stripIndices('')).toBe('')
+  })
+
+  it('drops Lexical node segments', () => {
+    expect(stripIndices('body.@65f1.items.0.label')).toBe('body.items.label')
+  })
+})
+
+describe('nodeSegment', () => {
+  it('prefixes block ids with @', () => {
+    expect(nodeSegment('65f1c0ffee0000000000abcd')).toBe('@65f1c0ffee0000000000abcd')
+    expect(nodeSegment('123')).toBe('@123')
+    expect(appendPath('body', nodeSegment('a-1_b')!, 'title')).toBe('body.@a-1_b.title')
+  })
+
+  it.each([undefined, null, 1, '', 'a.b', 'a b', '@a'])('returns null for %o', (id) => {
+    expect(nodeSegment(id)).toBeNull()
+  })
+
+  it('isNodeSegment recognises node segments only', () => {
+    expect(isNodeSegment('@65f1')).toBe(true)
+    expect(isNodeSegment('body')).toBe(false)
+    expect(isNodeSegment(0)).toBe(false)
   })
 })
 

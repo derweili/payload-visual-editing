@@ -49,7 +49,7 @@ Package code uses no Node-only APIs, so it runs on Cloudflare Workers.
 
 ## Scope
 
-**Supported:** `text`, `textarea` and Lexical `richText` in collections and globals; paths through
+**Supported:** `text`, `textarea` and Lexical `richText` (custom blocks included) in collections and globals; paths through
 arrays, groups, named and unnamed tabs, collapsibles, rows, blocks and localized fields; source
 tags for images, numbers, relationships, selects and dates.
 

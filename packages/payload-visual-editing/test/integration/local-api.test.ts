@@ -5,7 +5,7 @@ import { decodeRef, fieldSourceOf, hasStega, sourceOf, stegaClean, stegaDecode }
 import { getPayload, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { createD1, makeConfig, seed } from '../fixtures/config.ts'
+import { CALLOUT_ID, createD1, makeConfig, MENTION_ID, seed } from '../fixtures/config.ts'
 
 let d1: Awaited<ReturnType<typeof createD1>>
 let payload: Payload
@@ -59,6 +59,18 @@ describe('with context.encodeSourceMaps', () => {
     expect(at(doc.localizedItems[1].label)).toEqual(page('localizedItems.1.label', 'de'))
     expect(at(doc.layout[0].quote)).toEqual(page('layout.0.quote')) // blocks
     expect(at(doc.body.root.children[0].children[0].text)).toEqual(page('body')) // Lexical
+  })
+
+  it('encodes Lexical blocks and inline blocks with the block id in the path (ADR 0002)', async () => {
+    const doc = await encoded()
+    const [, , callout, withMention] = doc.body.root.children
+    const mention = withMention.children[1]
+    expect(at(callout.fields.title)).toEqual(page(`body.@${CALLOUT_ID}.title`))
+    expect(at(callout.fields.text.root.children[0].children[0].text)).toEqual(page(`body.@${CALLOUT_ID}.text`))
+    expect(fieldSourceOf(callout.fields, 'tone')).toEqual(page(`body.@${CALLOUT_ID}.tone`))
+    expect(sourceOf(callout)).toEqual(page(`body.@${CALLOUT_ID}`))
+    expect(at(mention.fields.label)).toEqual(page(`body.@${MENTION_ID}.label`))
+    expect(callout.fields).toMatchObject({ id: CALLOUT_ID, blockType: 'callout', blockName: '' })
   })
 
   it('leaves ids, the default excludes and link URLs alone, and changes no visible text', async () => {

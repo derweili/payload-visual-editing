@@ -48,12 +48,15 @@ visualEditingPlugin({
 
 ### Path patterns
 
-Patterns match the data path without array indices (`team.links.label`).
+Patterns match the data path without array indices and Lexical block ids (`team.links.label`;
+`body.@65f1….title` is matched as `body.title`).
 
 - `*` is one segment, `**` any number of segments.
 - A pattern without a dot matches a field name at any depth (`'url'` matches `links.url`).
 - Setting `exclude` replaces the defaults, so add `...DEFAULT_EXCLUDE` if you still want them.
 - Fields named `id` are never encoded.
+- The fields of Lexical blocks are matched by their own paths. To skip a rich text field and its
+  blocks, exclude `body.**`.
 
 ```ts {6}
 import { DEFAULT_EXCLUDE, visualEditingPlugin } from '@derweili/payload-visual-editing/server'

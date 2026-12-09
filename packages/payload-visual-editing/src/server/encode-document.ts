@@ -6,12 +6,14 @@
  *
  * `flattenedFields` already drops unnamed tabs, rows and collapsibles (they don't nest data);
  * named tabs appear as `type: 'tab'`. So the walk only follows data nesting: groups, named tabs,
- * arrays and blocks. Mutates `data` in place, like Payload's own afterRead hooks.
+ * arrays, blocks and the blocks inside Lexical rich text (ADR 0002). Mutates `data` in place, like
+ * Payload's own afterRead hooks.
  */
 import {
   appendPath,
   encodeRef,
   hasStega,
+  nodeSegment,
   setFieldSource,
   stegaEncode,
   withSource,
@@ -34,6 +36,8 @@ export interface EncodeDocumentArgs {
   shouldEncodePath: (path: string) => boolean
   /** Resolves blocks referenced by slug (`config.blocks`). */
   resolveBlock: (slug: string) => FlattenedBlock | undefined
+  /** The fields of a Lexical block node inside the rich text `field` (BlocksFeature). */
+  resolveLexicalBlock: (field: FlattenedField, node: Record<string, unknown>) => FlattenedField[] | undefined
 }
 
 type Walk = Omit<EncodeDocumentArgs, 'fields' | 'data'>
@@ -124,9 +128,7 @@ function encodeValue(
       return stegaEncode(value, ref(walk, path, locale), { skip: walk.skip })
     }
     case 'richText': {
-      if (walk.shouldEncodePath(path)) {
-        encodeLexicalText(value, (text) => stegaEncode(text, ref(walk, path, locale), { skip: walk.skip }))
-      }
+      if (isRecord(value) && isRecord(value.root)) encodeLexical(walk, field, value.root, path, locale)
       return value
     }
     case 'group':
@@ -178,17 +180,47 @@ function ref(walk: Walk, path: string, locale: string | undefined) {
   return encodeRef(location(walk, path, locale))
 }
 
+/** Lexical nodes whose `fields` hold the data of a block (BlocksFeature). */
+const BLOCK_NODES = new Set(['block', 'inlineBlock'])
+
 /**
- * Encodes the text nodes of a Lexical state. Every node gets the ref of the field itself;
- * node-level refs are a later option (ADR 0001). Only `children` are followed, so populated
- * documents inside upload/relationship nodes and the fields of link and block nodes stay as they are.
+ * Encodes a Lexical node tree (ADR 0001 §6, ADR 0002):
+ * - text nodes get the ref of the rich text field itself (`body`)
+ * - block and inline block nodes: their fields are walked with the block id in the path
+ *   (`body.@<id>.title`), and the node is replaced by a copy tagged with the block's path
+ * The fields of link and upload nodes stay as they are.
  */
-function encodeLexicalText(state: unknown, encode: (text: string) => string): void {
-  if (!isRecord(state) || !isRecord(state.root)) return
-  const visit = (node: unknown) => {
-    if (!isRecord(node)) return
-    if (node.type === 'text' && typeof node.text === 'string') node.text = encode(node.text)
-    if (Array.isArray(node.children)) node.children.forEach(visit)
+function encodeLexical(
+  walk: Walk,
+  field: FlattenedField,
+  node: Record<string, any>,
+  path: string,
+  locale: string | undefined,
+): void {
+  if (node.type === 'text' && typeof node.text === 'string' && walk.shouldEncodePath(path)) {
+    node.text = stegaEncode(node.text, ref(walk, path, locale), { skip: walk.skip })
   }
-  visit(state.root)
+  if (!Array.isArray(node.children)) return
+  node.children = node.children.map((child: unknown) => {
+    if (!isRecord(child)) return child
+    if (BLOCK_NODES.has(child.type)) return encodeLexicalBlock(walk, field, child, path, locale)
+    encodeLexical(walk, field, child, path, locale)
+    return child
+  })
+}
+
+function encodeLexicalBlock(
+  walk: Walk,
+  field: FlattenedField,
+  node: Record<string, any>,
+  path: string,
+  locale: string | undefined,
+): Record<string, any> {
+  const segment = isRecord(node.fields) ? nodeSegment(node.fields.id) : null
+  const blockFields = segment ? walk.resolveLexicalBlock(field, node) : undefined
+  // Without an id no path can point at the block (e.g. JSON written without ids)
+  if (!segment || !blockFields) return node
+  const blockPath = appendPath(path, segment)
+  encodeFields(walk, blockFields, node.fields, blockPath, locale)
+  return withSource(node, location(walk, blockPath, locale))
 }

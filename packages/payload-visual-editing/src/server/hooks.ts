@@ -1,8 +1,10 @@
 import { stegaClean } from '@derweili/payload-visual-editing-core'
+import { flattenAllFields } from 'payload'
 import type {
   CollectionAfterReadHook,
   CollectionBeforeOperationHook,
   CollectionBeforeValidateHook,
+  Field,
   FlattenedBlock,
   FlattenedField,
   GlobalAfterReadHook,
@@ -14,6 +16,26 @@ import type {
 import { encodeDocument, type EncodeTarget } from './encode-document.ts'
 import { ENCODE_CONTEXT_KEY, ENCODE_QUERY_PARAM, type ResolvedSourceMapOptions } from './options.ts'
 import { createPathMatcher } from './path-matcher.ts'
+
+/** The part of a sanitized Lexical editor (`@payloadcms/richtext-lexical`) that lists node fields. */
+interface LexicalEditorLike {
+  editorConfig?: {
+    features?: {
+      getSubFields?: Map<string, (args: { node: unknown; req: PayloadRequest }) => Field[] | null | undefined>
+    }
+  }
+}
+
+/**
+ * The fields of a Lexical block node (ADR 0002). Lexical's own afterRead finds them the same way:
+ * the BlocksFeature registers a `getSubFields` function per node type in the field's editor config.
+ */
+function lexicalBlockFields(field: FlattenedField, node: Record<string, unknown>, req: PayloadRequest) {
+  if (field.type !== 'richText' || typeof node.type !== 'string') return undefined
+  const getSubFields = (field.editor as LexicalEditorLike | undefined)?.editorConfig?.features?.getSubFields
+  const fields = getSubFields?.get(node.type)?.({ node, req })
+  return fields?.length ? flattenAllFields({ fields }) : undefined
+}
 
 /** True when this request asked for source maps (Local API context or an allowed REST request). */
 export const shouldEncode = (req: PayloadRequest): boolean => req.context?.[ENCODE_CONTEXT_KEY] === true
@@ -48,6 +70,7 @@ export function createHooks(options: ResolvedSourceMapOptions) {
       shouldEncodePath,
       // Generic lookup: an app's generated types narrow `blocks` to its own block slugs
       resolveBlock: (slug) => (req.payload.blocks as Record<string, FlattenedBlock | undefined>)[slug],
+      resolveLexicalBlock: (field, node) => lexicalBlockFields(field, node, req),
     })
   }
 

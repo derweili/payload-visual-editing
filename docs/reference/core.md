@@ -28,7 +28,8 @@ Invisible characters, built on `@vercel/stega`.
 ## Paths
 
 `parsePath('team.1.label')` gives `['team', 1, 'label']`. Also `formatPath`, `appendPath`,
-`stripIndices`, `isIndexSegment`.
+`stripIndices`, `isIndexSegment`, `nodeSegment`, `isNodeSegment`. Inside Lexical rich text, `@<id>` names a
+block by its id: `body.@65f1….title`.
 
 ## Admin URLs
 
